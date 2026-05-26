@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수능 스타일 지필평가용 차트 (안전 버전)</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Malgun Gothic', 'Dotum', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            background-color: #ffffff;
+            color: #000000;
+        }
+        .controls-panel {
+            width: 95%;
+            max-width: 800px;
+            background-color: #f2f2f2;
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+        .controls-panel label {
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .controls-panel input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .chart-container {
+            width: 95%;
+            max-width: 800px;
+            border: 2px solid #000000; 
+            padding: 20px;
+            background-color: white;
+            box-sizing: border-box;
+            position: relative;
+        }
+        h2 {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-decoration: underline;
+        }
+        .source {
+            font-size: 12px;
+            width: 95%;
+            max-width: 800px;
+            text-align: right;
+            margin-top: 5px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls-panel">
+        <label>
+            <input type="checkbox" id="toggleLabels" checked> 
+            💡 그래프 위에 정확한 통계치(숫자) 표시하기
+        </label>
+    </div>
+
+    <h2>[그림] 대한민국 연도별 총인구 변화</h2>
+    
+    <div class="chart-container">
+        <canvas id="myExamChart"></canvas>
+    </div>
+    <div class="source">* 출처: 세계은행(World Bank) 통계 자료</div>
+
+    <script>
+        let examChartInstance = null; 
+
+        function formatNumber(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+
+        async function fetchPopulationData() {
+            const url = 'https://api.worldbank.org/v2/country/KR/indicator/SP.POP.TOTL?format=json&per_page=20';
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                const rawData = data[1];
+                
+                const chartData = rawData
+                    .filter(item => item.value !== null) 
+                    .reverse(); 
+
+                const years = chartData.map(item => item.date);
+                const values = chartData.map(item => item.value);
+
+                drawChart(years, values);
+                
+            } catch (error) {
+                console.error('데이터 로드 실패:', error);
+                alert('세계은행 API에서 데이터를 가져오지 못했습니다.');
+            }
+        }
+
+        function drawChart(years, values) {
+            const ctx = document.getElementById('myExamChart').getContext('2d');
+            
+            Chart.defaults.color = '#000000';
+            Chart.defaults.font.family = "'Malgun Gothic', sans-serif";
+            Chart.defaults.font.weight = 'bold';
+
+            // [안전 장치] 플러그인이 정상 로드되었을 때만 차트에 등록되도록 설정
+            const activePlugins = [];
+            if (typeof ChartDataLabels !== 'undefined') {
+                activePlugins.push(ChartDataLabels);
+            } else {
+                console.warn('숫자 표시 플러그인을 불러오지 못해 일반 그래프만 띄웁니다.');
+            }
+
+            examChartInstance = new Chart(ctx, {
+                type: 'bar',
+                plugins: activePlugins, // 안전하게 검증된 플러그인만 투입
+                data: {
+                    labels: years, 
+                    datasets: [{
+                        label: '인구수 (명)',
+                        data: values,
+                        backgroundColor: '#666666', 
+                        borderColor: '#000000',     
+                        borderWidth: 2,             
+                        borderRadius: 0,             
+                        barPercentage: 0.7          
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    layout: {
+                        padding: { top: 30 }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        // 플러그인 설정 (로드되었을 때만 작동)
+                        datalabels: {
+                            display: true,
+                            color: '#000000',
+                            anchor: 'end', 
+                            align: 'top',   
+                            offset: 5,      
+                            font: { size: 11, weight: 'bold' },
+                            formatter: function(value) {
+                                return formatNumber(value);
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: '(연도)', font: { size: 14 } },
+                            grid: { display: false },
+                            ticks: { font: { size: 12 } }
+                        },
+                        y: {
+                            title: { display: true, text: '(명)', align: 'end', font: { size: 14 } },
+                            beginAtZero: false, 
+                            grid: { color: '#cccccc', lineWidth: 1 },
+                            ticks: {
+                                font: { size: 12 },
+                                callback: function(value) { return formatNumber(value); }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 체크박스 제어 코드 (에러 방지 적용)
+        document.getElementById('toggleLabels').addEventListener('change', function(event) {
+            if (examChartInstance && examChartInstance.options.plugins.datalabels) {
+                examChartInstance.options.plugins.datalabels.display = event.target.checked;
+                examChartInstance.update();
+            }
+        });
+
+        fetchPopulationData();
+    </script>
+
+</body>
+</html>
