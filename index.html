@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>지필평가용 종합 통계 대시보드 (인구/부양비/농업/이주)</title>
+    <title>지필평가용 종합 통계 대시보드</title>
     
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
@@ -11,7 +11,6 @@
     <style>
         body { font-family: 'Malgun Gothic', 'Dotum', sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; padding-top: 20px; background-color: #f9f9f9; color: #000000; }
         
-        /* 4개 탭을 위해 너비 약간 넓힘 */
         .tab-wrapper { width: 95%; max-width: 900px; display: flex; border-bottom: 2px solid #000; background: white; border-radius: 8px 8px 0 0; }
         .tab-button { flex: 1; padding: 12px; text-align: center; cursor: pointer; font-size: 15px; font-weight: bold; background: #eee; border: 1px solid #ccc; border-bottom: none; border-radius: 8px 8px 0 0; }
         .tab-button:hover { background: #e0e0e0; }
@@ -27,22 +26,19 @@
         .country-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px; padding-left: 5px; }
         .country-grid label { font-weight: normal; font-size: 13px; cursor: pointer; background: #fff; padding: 3px 8px; border: 1px solid #bbb; border-radius: 4px; display: flex; align-items: center; }
 
-        .search-container { position: relative; margin-top: 5px; }
-        .search-input { width: 100%; max-width: 300px; padding: 6px 10px; font-size: 14px; border: 2px solid #000; border-radius: 4px; box-sizing: border-box; }
-        .search-results { position: absolute; top: 100%; left: 0; width: 100%; max-width: 300px; background: white; border: 1px solid #ccc; border-top: none; max-height: 150px; overflow-y: auto; z-index: 10; display: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .search-item { padding: 8px 12px; cursor: pointer; font-size: 13px; }
-        .search-item:hover { background: #eee; font-weight: bold; }
-
-        .chart-frame { border: 2px solid #000000; padding: 15px; background-color: white; box-sizing: border-box; position: relative; }
+        .chart-frame { border: 2px solid #000000; padding: 15px; background-color: white; box-sizing: border-box; position: relative; margin-bottom: 10px; }
         h2.exam-title { font-size: 22px; font-weight: bold; margin-top: 0; margin-bottom: 8px; text-decoration: underline; }
-        .source { font-size: 11px; text-align: right; margin-top: 5px; color: #555; }
+        .source { font-size: 11px; text-align: right; margin-top: 5px; margin-bottom: 20px; color: #555; }
+        
+        .badge-blue { color: #0066cc; font-weight: bold; }
+        .badge-red { color: #d9534f; font-weight: bold; }
     </style>
 </head>
 <body>
 
     <div class="tab-wrapper">
         <div class="tab-button active" onclick="openTab('korea')">🇰🇷 한국 인구</div>
-        <div class="tab-button" onclick="openTab('international')">🌍 유소년 부양비</div>
+        <div class="tab-button" onclick="openTab('international')">🌍 국가별 인구 부양비</div>
         <div class="tab-button" onclick="openTab('agriculture')">🌾 농업 통계(FAO)</div>
         <div class="tab-button" onclick="openTab('migration')">✈️ 인구 이주(UN)</div>
     </div>
@@ -52,11 +48,11 @@
             <div>
                 <label style="display:inline-block; margin-right: 5px;">📅 조회 기간 설정:</label>
                 <select id="koreaStartYearSelect">
-                    <option value="2000">2000년</option>
-                    <option value="2005">2005년</option>
-                    <option value="2010" selected>2010년</option>
-                    <option value="2015">2015년</option>
-                    <option value="2020">2020년</option>
+                    <option value="1970">1970년</option>
+                    <option value="1980">1980년</option>
+                    <option value="1990">1990년</option>
+                    <option value="2000" selected>2000년</option>
+                    <option value="2010">2010년</option>
                 </select>
                 <span style="font-weight: bold; margin: 0 5px;">~</span>
                 <select id="koreaEndYearSelect">
@@ -66,21 +62,29 @@
                 </select>
             </div>
             <div>
-                <label><input type="checkbox" id="toggleKoreaLabels" checked> 💡 그래프 위에 인구수(명) 표시하기</label>
+                <label><input type="checkbox" id="toggleKoreaLabels" checked> 💡 그래프 위에 수치 표시하기</label>
             </div>
         </div>
+        
         <h2 class="exam-title" id="koreaChartTitle">[그림 1] 대한민국 연도별 총인구 변화</h2>
         <div class="chart-frame"><canvas id="koreaChart"></canvas></div>
-        <div class="source">* 출처: 세계은행(World Bank) 총인구 통계</div>
+        
+        <h2 class="exam-title" id="koreaRatioChartTitle" style="margin-top:20px;">[그림 2] 대한민국 노년부양비 및 성비 변화</h2>
+        <div class="chart-frame"><canvas id="koreaRatioChart"></canvas></div>
+        <div class="source">* 출처: 세계은행(World Bank) / 성비: 여성 100명당 남성 수</div>
     </div>
 
     <div id="international" class="content-wrapper">
         <div class="controls-panel">
             <div>
+                <label style="display:inline-block; margin-right: 5px;">📊 조회 항목 선택:</label>
+                <label style="display:inline-block; margin-right: 15px;"><input type="checkbox" id="checkYouthRatio" checked> <span class="badge-blue">유소년 부양비</span></label>
+                <label style="display:inline-block;"><input type="checkbox" id="checkOldRatio" checked> <span class="badge-red">노년 부양비</span></label>
+            </div>
+            <div style="border-top: 1px dashed #ccc; padding-top: 8px;">
                 <label style="display:inline-block; margin-right: 5px;">📅 조회 기간 설정:</label>
                 <select id="startYearSelect">
                     <option value="2000">2000년</option>
-                    <option value="2005">2005년</option>
                     <option value="2010" selected>2010년</option>
                     <option value="2015">2015년</option>
                 </select>
@@ -104,7 +108,7 @@
                 <label><input type="checkbox" id="toggleIntLabels"> 💡 그래프 위에 정확한 수치(%) 표시하기</label>
             </div>
         </div>
-        <h2 class="exam-title" id="intChartTitle">[그림 2] 주요 국가별 유소년 부양비 변화</h2>
+        <h2 class="exam-title" id="intChartTitle">[그림 3] 주요 국가별 인구 부양비 변화</h2>
         <div class="chart-frame"><canvas id="internationalChart"></canvas></div>
         <div class="source">* 출처: 세계은행 WDI 통계</div>
     </div>
@@ -112,8 +116,8 @@
     <div id="agriculture" class="content-wrapper">
         <div class="controls-panel">
             <div>
-                <label style="display:inline-block; margin-right: 5px; color: #d9534f;">🌾 비교할 작물 선택:</label>
-                <select id="cropSelect" style="border-color: #d9534f;">
+                <label style="display:inline-block; margin-right: 5px;">🌾 비교할 작물 선택:</label>
+                <select id="cropSelect">
                     <option value="rice" selected>🌾 쌀 (Rice)</option>
                     <option value="corn">🌽 옥수수 (Maize/Corn)</option>
                     <option value="wheat">🥖 밀 (Wheat)</option>
@@ -124,18 +128,16 @@
                 <select id="agStartYearSelect">
                     <option value="2016" selected>2016년</option>
                     <option value="2018">2018년</option>
-                    <option value="2020">2020년</option>
                 </select>
                 <span style="font-weight: bold; margin: 0 5px;">~</span>
                 <select id="agEndYearSelect">
-                    <option value="2018">2018년</option>
                     <option value="2020">2020년</option>
                     <option value="2022" selected>2022년</option>
                 </select>
             </div>
             
             <div>
-                <label style="margin-bottom: 3px;">🌍 선택된 국가 (체크 해제 시 임시 제외):</label>
+                <label style="margin-bottom: 3px;">🌍 선택된 국가:</label>
                 <div class="country-grid" id="agCountryCheckboxes">
                     <label><input type="checkbox" value="KR" checked> 한국</label>
                     <label><input type="checkbox" value="US" checked> 미국</label>
@@ -143,23 +145,18 @@
                     <label><input type="checkbox" value="IN" checked> 인도</label>
                 </div>
             </div>
-
             <div style="border-top: 1px dashed #ccc; padding-top: 8px;">
-                <label for="countrySearchInput" style="color: #0066cc;">🔍 전 세계 농업 국가 검색 및 추가:</label>
-                <div class="search-container">
-                    <input type="text" id="countrySearchInput" class="search-input" placeholder="국가명을 입력하세요 (예: 러시아, 브라질)">
-                    <div id="searchResults" class="search-results"></div>
-                </div>
-            </div>
-
-            <div style="border-top: 1px dashed #ccc; padding-top: 8px;">
-                <label><input type="checkbox" id="toggleAgLabels"> 💡 그래프 위에 생산량 수치 표시하기</label>
+                <label><input type="checkbox" id="toggleAgLabels"> 💡 선 그래프 위에 생산량 수치 표시하기</label>
             </div>
         </div>
         
-        <h2 class="exam-title" id="agChartTitle">[그림 3] 주요 국가별 작물 생산량 변화</h2>
+        <h2 class="exam-title" id="agChartTitle">[그림 4] 주요 국가별 작물 생산량 변화</h2>
         <div class="chart-frame"><canvas id="agricultureChart"></canvas></div>
-        <div class="source">* 출처: UN FAOSTAT / 단위: 톤 (Metric Tons) / 통계가 없는 국가는 '통계 없음'으로 처리됨</div>
+        <div class="source">* 출처: UN FAOSTAT / 단위: 톤 (Metric Tons)</div>
+
+        <h2 class="exam-title" style="margin-top: 20px;">[그림 5] 3대 식량 작물 대륙별 생산 비율 (2022년 기준)</h2>
+        <div class="chart-frame"><canvas id="agricultureContinentChart"></canvas></div>
+        <div class="source">* 출처: UN FAOSTAT 비율 추산치 / 단위: %</div>
     </div>
 
     <div id="migration" class="content-wrapper">
@@ -168,19 +165,17 @@
                 <label><input type="checkbox" id="toggleMigrationLabels"> 💡 그래프 내부에 비율(%) 수치 표시하기 (5% 이상만 출력)</label>
             </div>
         </div>
-        
-        <h2 class="exam-title">[자료 2] 지역(대륙)별 인구 이주</h2>
-        
-        <div class="chart-frame">
-            <canvas id="migrationChart"></canvas>
-        </div>
+        <h2 class="exam-title">[자료 1] 지역(대륙)별 인구 이주</h2>
+        <div class="chart-frame"><canvas id="migrationChart"></canvas></div>
         <div class="source">* 2020년 조사 자료임. (국제 연합, 2020)</div>
     </div>
 
     <script>
         let koreaChartInstance = null;
+        let koreaRatioChartInstance = null;
         let internationalChartInstance = null;
         let agricultureChartInstance = null;
+        let agricultureContinentChartInstance = null; // 신규 차트 인스턴스
         let migrationChartInstance = null;
         
         const activePlugins = [];
@@ -193,57 +188,19 @@
         Chart.defaults.font.weight = 'bold';
 
         const countryNameKo = { 
-            'KR': '한국', 'US': '미국', 'CN': '중국', 'IN': '인도', 'BR': '브라질',
-            'RU': '러시아', 'FR': '프랑스', 'CA': '캐나다', 'AU': '호주', 'AR': '아르헨티나',
-            'DE': '독일', 'UA': '우크라이나', 'ID': '인도네시아', 'VN': '베트남', 'TH': '태국',
-            'PK': '파키스탄', 'BD': '방글라데시', 'MX': '멕시코', 'JP': '일본', 'EG': '이집트',
-            'TR': '튀르키예', 'IT': '이탈리아', 'ES': '스페인', 'ZA': '남아프리카공화국', 'PH': '필리핀',
-            'MM': '미얀마', 'NG': '나이지리아', 'GB': '영국', 'PL': '폴란드', 'RO': '루마니아'
+            'KR': '한국', 'US': '미국', 'CN': '중국', 'IN': '인도', 'JP': '일본'
         };
         const cropNameKo = { 'rice': '쌀', 'corn': '옥수수', 'wheat': '밀' };
 
         const lineStyles = [
             { borderDash: [], pointStyle: 'circle' }, { borderDash: [5, 5], pointStyle: 'triangle' }, 
-            { borderDash: [2, 2], pointStyle: 'rect' }, { borderDash: [10, 5], pointStyle: 'rectRot' }, 
-            { borderDash: [5, 2, 2, 2], pointStyle: 'star' }, { borderDash: [1, 5], pointStyle: 'crossRot' },
-            { borderDash: [8, 2], pointStyle: 'line' }, { borderDash: [3, 3, 9, 3], pointStyle: 'dash' }
+            { borderDash: [2, 2], pointStyle: 'rect' }, { borderDash: [10, 5], pointStyle: 'rectRot' }
         ];
 
         const faoData = {
-            rice: {
-                'KR': { '2016': 5633000, '2017': 5294000, '2018': 5195000, '2019': 5016000, '2020': 4627000, '2021': 4882000, '2022': 4875000 },
-                'US': { '2016': 10170000, '2017': 8080000, '2018': 10170000, '2019': 8390000, '2020': 10320000, '2021': 8660000, '2022': 7320000 },
-                'CN': { '2016': 211100000, '2017': 214400000, '2018': 214100000, '2019': 211400000, '2020': 213700000, '2021': 214700000, '2022': 210600000 },
-                'IN': { '2016': 165300000, '2017': 168500000, '2018': 172600000, '2019': 177600000, '2020': 184300000, '2021': 195400000, '2022': 196200000 },
-                'BR': { '2016': 10620000, '2017': 12330000, '2018': 11750000, '2019': 10370000, '2020': 11100000, '2021': 11770000, '2022': 10800000 },
-                'ID': { '2016': 56540000, '2017': 57160000, '2018': 59200000, '2019': 54600000, '2020': 54650000, '2021': 54420000, '2022': 54750000 },
-                'VN': { '2016': 43160000, '2017': 42760000, '2018': 44040000, '2019': 43450000, '2020': 42800000, '2021': 43850000, '2022': 42700000 },
-                'TH': { '2016': 32540000, '2017': 33380000, '2018': 32190000, '2019': 28360000, '2020': 30230000, '2021': 32950000, '2022': 34300000 },
-                'JP': { '2016': 10450000, '2017': 9810000, '2018': 9730000, '2019': 9780000, '2020': 9710000, '2021': 9630000, '2022': 9310000 },
-                'RU': { '2016': 1080000, '2017': 980000, '2018': 1040000, '2019': 1100000, '2020': 1140000, '2021': 1070000, '2022': 920000 }
-            },
-            corn: {
-                'KR': { '2016': 78000, '2017': 73000, '2018': 77000, '2019': 76000, '2020': 74000, '2021': 79000, '2022': 76000 },
-                'US': { '2016': 384800000, '2017': 371100000, '2018': 364300000, '2019': 345900000, '2020': 358400000, '2021': 382900000, '2022': 348800000 },
-                'CN': { '2016': 263600000, '2017': 259100000, '2018': 257200000, '2019': 260800000, '2020': 260700000, '2021': 272600000, '2022': 277200000 },
-                'IN': { '2016': 25900000, '2017': 28700000, '2018': 27700000, '2019': 28800000, '2020': 31600000, '2021': 33700000, '2022': 33600000 },
-                'BR': { '2016': 64100000, '2017': 97700000, '2018': 82300000, '2019': 101100000, '2020': 103200000, '2021': 88500000, '2022': 110200000 },
-                'AR': { '2016': 39800000, '2017': 49500000, '2018': 43500000, '2019': 56800000, '2020': 58400000, '2021': 60500000, '2022': 59100000 },
-                'MX': { '2016': 28200000, '2017': 27800000, '2018': 27100000, '2019': 27200000, '2020': 27400000, '2021': 27500000, '2022': 26900000 },
-                'FR': { '2016': 11900000, '2017': 14100000, '2018': 12600000, '2019': 12800000, '2020': 13400000, '2021': 15300000, '2022': 10900000 },
-                'UA': { '2016': 28000000, '2017': 24700000, '2018': 35800000, '2019': 35900000, '2020': 30300000, '2021': 42100000, '2022': 27000000 }
-            },
-            wheat: {
-                'KR': { '2016': 38000, '2017': 37000, '2018': 26000, '2019': 15000, '2020': 17000, '2021': 30000, '2022': 35000 },
-                'US': { '2016': 62800000, '2017': 47300000, '2018': 51300000, '2019': 52500000, '2020': 49700000, '2021': 44700000, '2022': 44900000 },
-                'CN': { '2016': 133200000, '2017': 134300000, '2018': 131400000, '2019': 133600000, '2020': 134200000, '2021': 136900000, '2022': 137700000 },
-                'IN': { '2016': 92200000, '2017': 98500000, '2018': 99800000, '2019': 103600000, '2020': 107600000, '2021': 109500000, '2022': 104000000 },
-                'RU': { '2016': 73300000, '2017': 86000000, '2018': 72100000, '2019': 74500000, '2020': 85900000, '2021': 76100000, '2022': 104200000 },
-                'FR': { '2016': 29300000, '2017': 38600000, '2018': 35800000, '2019': 40600000, '2020': 30100000, '2021': 36600000, '2022': 34600000 },
-                'CA': { '2016': 32100000, '2017': 30400000, '2018': 32400000, '2019': 32700000, '2020': 35400000, '2021': 22400000, '2022': 34300000 },
-                'AU': { '2016': 31800000, '2017': 20900000, '2018': 17600000, '2019': 15200000, '2020': 14500000, '2021': 31900000, '2022': 36200000 },
-                'UA': { '2016': 26100000, '2017': 26200000, '2018': 24700000, '2019': 28400000, '2020': 24900000, '2021': 32200000, '2022': 20700000 }
-            }
+            rice: { 'KR': { '2016': 5633000, '2017': 5294000, '2018': 5195000, '2019': 5016000, '2020': 4627000, '2021': 4882000, '2022': 4875000 }, 'US': { '2016': 10170000, '2022': 7320000 }, 'CN': { '2016': 211100000, '2022': 210600000 }, 'IN': { '2016': 165300000, '2022': 196200000 } },
+            corn: { 'KR': { '2016': 78000, '2022': 76000 }, 'US': { '2016': 384800000, '2022': 348800000 }, 'CN': { '2016': 263600000, '2022': 277200000 }, 'IN': { '2016': 25900000, '2022': 33600000 } },
+            wheat: { 'KR': { '2016': 38000, '2022': 35000 }, 'US': { '2016': 62800000, '2022': 44900000 }, 'CN': { '2016': 133200000, '2022': 137700000 }, 'IN': { '2016': 92200000, '2022': 104000000 } }
         };
 
         function openTab(tabName) {
@@ -251,53 +208,111 @@
             document.querySelectorAll('.tab-button').forEach(el => el.classList.remove('active'));
             document.getElementById(tabName).classList.add('active');
             event.currentTarget.classList.add('active');
-            
-            // 탭을 열 때 이주 그래프가 깨지지 않도록 리프레시
-            if(tabName === 'migration' && migrationChartInstance) { migrationChartInstance.resize(); }
         }
 
         async function loadKoreaData() {
             const startYear = document.getElementById('koreaStartYearSelect').value;
             const endYear = document.getElementById('koreaEndYearSelect').value;
+            
             document.getElementById('koreaChartTitle').innerText = `[그림 1] 대한민국 연도별 총인구 변화 (${startYear}~${endYear})`;
-            const url = `https://api.worldbank.org/v2/country/KR/indicator/SP.POP.TOTL?format=json&date=${startYear}:${endYear}&per_page=100`;
+            document.getElementById('koreaRatioChartTitle').innerText = `[그림 2] 대한민국 노년부양비 및 성비 변화 (${startYear}~${endYear})`;
+
             try {
-                const response = await fetch(url); const data = await response.json(); if (!data[1]) return;
-                const chartData = data[1].filter(item => item.value !== null).reverse(); 
-                const years = chartData.map(item => item.date); const values = chartData.map(item => item.value);
-                if (koreaChartInstance !== null) koreaChartInstance.destroy();
-                koreaChartInstance = new Chart(document.getElementById('koreaChart').getContext('2d'), {
-                    type: 'line', plugins: activePlugins,
-                    data: { labels: years, datasets: [{ label: '총인구 (명)', data: values, backgroundColor: 'black', borderColor: 'black', borderWidth: 3, pointRadius: 5, fill: false }] },
-                    options: { responsive: true, layout: { padding: { top: 35 } }, plugins: { legend: { display: false }, datalabels: { display: document.getElementById('toggleKoreaLabels').checked, color: '#000000', anchor: 'end', align: 'top', font: { size: 11 }, formatter: v => formatNumber(v) } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: false, ticks: { callback: v => formatNumber(v) } } } }
-                });
+                const resTotl = await fetch(`https://api.worldbank.org/v2/country/KR/indicator/SP.POP.TOTL?format=json&date=${startYear}:${endYear}&per_page=100`); 
+                const dataTotl = await resTotl.json(); 
+                if (dataTotl[1]) {
+                    const chartData = dataTotl[1].filter(item => item.value !== null).reverse(); 
+                    if (koreaChartInstance !== null) koreaChartInstance.destroy();
+                    koreaChartInstance = new Chart(document.getElementById('koreaChart').getContext('2d'), {
+                        type: 'line', plugins: activePlugins,
+                        data: { labels: chartData.map(i => i.date), datasets: [{ label: '총인구 (명)', data: chartData.map(i => i.value), backgroundColor: 'black', borderColor: 'black', borderWidth: 3, pointRadius: 5, fill: false }] },
+                        options: { responsive: true, layout: { padding: { top: 35 } }, plugins: { legend: { display: false }, datalabels: { display: document.getElementById('toggleKoreaLabels').checked, color: '#000000', anchor: 'end', align: 'top', font: { size: 11 }, formatter: v => formatNumber(v) } }, scales: { x: { grid: { display: false } } } }
+                    });
+                }
+
+                const [resOld, resMale, resFemale] = await Promise.all([
+                    fetch(`https://api.worldbank.org/v2/country/KR/indicator/SP.POP.DPND.OL?format=json&date=${startYear}:${endYear}&per_page=100`), 
+                    fetch(`https://api.worldbank.org/v2/country/KR/indicator/SP.POP.TOTL.MA.IN?format=json&date=${startYear}:${endYear}&per_page=100`), 
+                    fetch(`https://api.worldbank.org/v2/country/KR/indicator/SP.POP.TOTL.FE.IN?format=json&date=${startYear}:${endYear}&per_page=100`)
+                ]);
+                const [dataOld, dataMale, dataFemale] = await Promise.all([resOld.json(), resMale.json(), resFemale.json()]);
+
+                if (dataOld[1] && dataMale[1] && dataFemale[1]) {
+                    const oldData = dataOld[1].filter(i => i.value !== null).reverse();
+                    const maleData = dataMale[1].filter(i => i.value !== null).reverse();
+                    const femaleData = dataFemale[1].filter(i => i.value !== null).reverse();
+                    
+                    if (koreaRatioChartInstance !== null) koreaRatioChartInstance.destroy();
+                    koreaRatioChartInstance = new Chart(document.getElementById('koreaRatioChart').getContext('2d'), {
+                        type: 'line', plugins: activePlugins,
+                        data: {
+                            labels: oldData.map(i => i.date),
+                            datasets: [
+                                { label: '노년부양비 (%)', data: oldData.map(i => i.value.toFixed(1)), borderColor: '#d9534f', backgroundColor: '#d9534f', borderWidth: 3, pointRadius: 5, fill: false, yAxisID: 'y' },
+                                { label: '성비 (여성 100명당 남성 수)', data: maleData.map((m, i) => ((m.value / femaleData[i].value) * 100).toFixed(1)), borderColor: '#0066cc', backgroundColor: '#0066cc', borderWidth: 3, pointRadius: 5, fill: false, yAxisID: 'y1' }
+                            ]
+                        },
+                        options: {
+                            responsive: true, layout: { padding: { top: 35 } },
+                            plugins: { legend: { display: true }, datalabels: { display: document.getElementById('toggleKoreaLabels').checked, color: (ctx) => ctx.dataset.borderColor, anchor: 'end', align: 'top', font: { size: 11 } } },
+                            scales: { x: { grid: { display: false } }, y: { type: 'linear', position: 'left', title: { display: true, text: '노년부양비 (%)' } }, y1: { type: 'linear', position: 'right', title: { display: true, text: '성비' }, grid: { drawOnChartArea: false } } }
+                        }
+                    });
+                }
             } catch (error) { console.error(error); }
         }
 
         async function loadInternationalData() {
+            const checkYouth = document.getElementById('checkYouthRatio').checked;
+            const checkOld = document.getElementById('checkOldRatio').checked;
             const checkboxes = document.querySelectorAll('#countryCheckboxes input[type="checkbox"]:checked');
             const selectedCountries = Array.from(checkboxes).map(cb => cb.value).join(';');
             const startYear = document.getElementById('startYearSelect').value;
             const endYear = document.getElementById('endYearSelect').value;
-            document.getElementById('intChartTitle').innerText = `[그림 2] 주요 국가별 유소년 부양비 변화 (${startYear}~${endYear})`;
-            const url = `https://api.worldbank.org/v2/country/${selectedCountries}/indicator/SP.POP.DPND.YG?format=json&date=${startYear}:${endYear}&per_page=1000`;
-            try {
-                const response = await fetch(url); const data = await response.json(); if (!data[1]) return;
-                const rawData = data[1]; const years = [...new Set(rawData.map(item => item.date))].sort();
-                const countryData = {};
-                rawData.forEach(item => {
+            
+            document.getElementById('intChartTitle').innerText = `[그림 3] 주요 국가별 인구 부양비 변화 (${startYear}~${endYear})`;
+
+            if (!selectedCountries || (!checkYouth && !checkOld)) {
+                if (internationalChartInstance) internationalChartInstance.destroy();
+                return;
+            }
+
+            const years = [];
+            for (let y = parseInt(startYear); y <= parseInt(endYear); y++) years.push(y.toString());
+            const finalDatasets = [];
+
+            const fetchData = async (indicatorCode, labelSuffix, colorCode) => {
+                const url = `https://api.worldbank.org/v2/country/${selectedCountries}/indicator/${indicatorCode}?format=json&date=${startYear}:${endYear}&per_page=1000`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!data[1]) return;
+                
+                const countryMap = {};
+                data[1].forEach(item => {
                     const cId = item.country.id;
-                    if (!countryData[cId]) countryData[cId] = { name: countryNameKo[cId] || item.country.value, dataByYear: {} };
-                    countryData[cId].dataByYear[item.date] = item.value;
+                    if (!countryMap[cId]) countryMap[cId] = { name: countryNameKo[cId] || item.country.value, vals: {} };
+                    countryMap[cId].vals[item.date] = item.value;
                 });
-                const datasets = Object.keys(countryData).map((cId, idx) => {
+
+                Object.keys(countryMap).forEach((cId, idx) => {
                     const style = lineStyles[idx % lineStyles.length];
-                    return { label: countryData[cId].name, data: years.map(y => countryData[cId].dataByYear[y] ? countryData[cId].dataByYear[y].toFixed(1) : null), borderColor: 'black', backgroundColor: 'black', borderWidth: 2, fill: false, borderDash: style.borderDash, pointStyle: style.pointStyle, pointRadius: 6 };
+                    finalDatasets.push({
+                        label: `${countryMap[cId].name} (${labelSuffix})`,
+                        data: years.map(y => countryMap[cId].vals[y] ? countryMap[cId].vals[y].toFixed(1) : null),
+                        borderColor: colorCode, backgroundColor: colorCode, borderWidth: 2, fill: false,
+                        borderDash: style.borderDash, pointStyle: style.pointStyle, pointRadius: 5
+                    });
                 });
+            };
+
+            try {
+                if (checkYouth) await fetchData('SP.POP.DPND.YG', '유소년', '#0066cc');
+                if (checkOld) await fetchData('SP.POP.DPND.OL', '노년', '#d9534f');
+
                 if (internationalChartInstance !== null) internationalChartInstance.destroy();
                 internationalChartInstance = new Chart(document.getElementById('internationalChart').getContext('2d'), {
-                    type: 'line', plugins: activePlugins, data: { labels: years, datasets: datasets },
-                    options: { responsive: true, layout: { padding: { top: 30 } }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true } }, datalabels: { display: document.getElementById('toggleIntLabels').checked, color: '#000000', anchor: 'end', align: 'top', formatter: v => v !== null ? v + '%' : '통계 없음' } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#cccccc' } } } }
+                    type: 'line', plugins: activePlugins, data: { labels: years, datasets: finalDatasets },
+                    options: { responsive: true, layout: { padding: { top: 30 } }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true } }, datalabels: { display: document.getElementById('toggleIntLabels').checked, color: (ctx) => ctx.dataset.borderColor, anchor: 'end', align: 'top', font:{weight:'bold', size: 10}, formatter: v => v !== null ? v + '%' : '' } }, scales: { x: { grid: { display: false } } } }
                 });
             } catch (error) { console.error(error); }
         }
@@ -306,15 +321,11 @@
             const selectedCrop = document.getElementById('cropSelect').value;
             const startYear = parseInt(document.getElementById('agStartYearSelect').value);
             const endYear = parseInt(document.getElementById('agEndYearSelect').value);
-            
-            if (startYear > endYear) { alert('시작 연도가 종료 연도보다 클 수 없습니다!'); return; }
             const checkboxes = document.querySelectorAll('#agCountryCheckboxes input[type="checkbox"]:checked');
             const selectedCountries = Array.from(checkboxes).map(cb => cb.value);
-            document.getElementById('agChartTitle').innerText = `[그림 3] 주요 국가별 ${cropNameKo[selectedCrop]} 생산량 변화 (${startYear}~${endYear})`;
-
-            const years = [];
-            for (let y = startYear; y <= endYear; y++) { years.push(y.toString()); }
-
+            document.getElementById('agChartTitle').innerText = `[그림 4] 주요 국가별 ${cropNameKo[selectedCrop]} 생산량 변화 (${startYear}~${endYear})`;
+            
+            const years = []; for (let y = startYear; y <= endYear; y++) years.push(y.toString());
             const cropSource = faoData[selectedCrop];
             const datasets = selectedCountries.map((cId, idx) => {
                 const style = lineStyles[idx % lineStyles.length];
@@ -326,24 +337,43 @@
                     borderDash: style.borderDash, pointStyle: style.pointStyle, pointRadius: 6, spanGaps: false
                 };
             });
-
-            if (agricultureChartInstance !== null) { agricultureChartInstance.destroy(); }
+            if (agricultureChartInstance !== null) agricultureChartInstance.destroy();
             agricultureChartInstance = new Chart(document.getElementById('agricultureChart').getContext('2d'), {
                 type: 'line', plugins: activePlugins, data: { labels: years, datasets: datasets },
+                options: { responsive: true, layout: { padding: { top: 30 } }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true } }, datalabels: { display: document.getElementById('toggleAgLabels').checked, color: '#d9534f', anchor: 'end', align: 'top', offset: 5, font: { size: 10, weight: 'bold' }, formatter: v => v !== null ? formatNumber(v) : '통계 없음' } }, scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => formatNumber(v) } } } }
+            });
+        }
+
+        // 신규: 대륙별 3대 식량 작물 생산 비율 렌더링 함수
+        function loadAgricultureContinentData() {
+            const labels = ['쌀', '밀', '옥수수'];
+            const datasets = [
+                { label: '아시아', data: [90.3, 45.0, 31.0], backgroundColor: '#B2DBA3' },
+                { label: '아메리카', data: [5.1, 16.0, 52.0], backgroundColor: '#F2B28C' },
+                { label: '유럽', data: [0.7, 34.0, 10.0], backgroundColor: '#D3D3D3' },
+                { label: '아프리카', data: [3.7, 3.5, 6.5], backgroundColor: '#81CCD1' },
+                { label: '오세아니아', data: [0.2, 1.5, 0.5], backgroundColor: '#6C7CA3' }
+            ];
+
+            if (agricultureContinentChartInstance !== null) agricultureContinentChartInstance.destroy();
+            agricultureContinentChartInstance = new Chart(document.getElementById('agricultureContinentChart').getContext('2d'), {
+                type: 'bar', plugins: activePlugins, data: { labels: labels, datasets: datasets },
                 options: {
-                    responsive: true, layout: { padding: { top: 30 } },
-                    plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true } }, datalabels: { display: document.getElementById('toggleAgLabels').checked, color: '#d9534f', anchor: 'end', align: 'top', offset: 5, font: { size: 10, weight: 'bold' }, formatter: v => v !== null ? formatNumber(v) : '통계 없음' } },
-                    scales: { x: { title: { display: true, text: '(연도)' }, grid: { display: false } }, y: { title: { display: true, text: '(톤)', align: 'end' }, beginAtZero: true, grid: { color: '#cccccc' }, ticks: { callback: v => formatNumber(v) } } }
+                    indexAxis: 'y', responsive: true, layout: { padding: { right: 30 } },
+                    plugins: { 
+                        legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, font: { size: 12, weight: 'bold' } } }, 
+                        datalabels: { display: true, color: '#000', font: { size: 11, weight: 'bold' }, formatter: v => v >= 3 ? v + '%' : '' } // 3% 이상만 글자 표시
+                    }, 
+                    scales: { 
+                        x: { stacked: true, max: 100, title: { display: true, text: '(%)', align: 'end' }, grid: { display: false } }, 
+                        y: { stacked: true, grid: { display: false }, ticks: { font: { size: 14 } } } 
+                    } 
                 }
             });
         }
 
-        // ★ [핵심] UN 인구 이주 데이터 로드 (사진 완벽 복원)
         function loadMigrationData() {
-            // Y축 (도착지 기준): 사진과 똑같이 유럽이 최상단, 오세아니아가 최하단
             const labels = ['유럽', '아시아', '앵글로아메리카', '아프리카', '라틴 아메리카', '오세아니아'];
-            
-            // X축 (출발지 기준의 누적 %): UN DESA 2020 데이터 기반 정밀 환산치
             const datasets = [
                 { label: '아시아', data: [27, 84, 32, 5, 2, 44], backgroundColor: '#B2DBA3' },
                 { label: '아프리카', data: [13, 4, 6, 93, 1, 6], backgroundColor: '#81CCD1' },
@@ -352,107 +382,39 @@
                 { label: '앵글로아메리카', data: [1, 0.5, 3, 0.3, 8, 3], backgroundColor: '#B18ABF' },
                 { label: '오세아니아', data: [1, 0.5, 1, 0.2, 1, 8], backgroundColor: '#6C7CA3' }
             ];
-
-            if (migrationChartInstance !== null) { migrationChartInstance.destroy(); }
-
+            if (migrationChartInstance !== null) migrationChartInstance.destroy();
             migrationChartInstance = new Chart(document.getElementById('migrationChart').getContext('2d'), {
-                type: 'bar', // 가로 막대 그래프
-                plugins: activePlugins,
-                data: { labels: labels, datasets: datasets },
-                options: {
-                    indexAxis: 'y', 
-                    responsive: true,
-                    layout: { padding: { top: 20, right: 30 } },
-                    plugins: {
-                        legend: { 
-                            display: true, position: 'bottom', 
-                            labels: { usePointStyle: true, boxWidth: 10, font: { size: 13, weight: 'bold' } } 
-                        },
-                        datalabels: { 
-                            display: document.getElementById('toggleMigrationLabels').checked,
-                            color: '#000',
-                            font: { size: 11, weight: 'bold' },
-                            // ★ 너무 좁은 영역에 숫자가 겹치지 않게 5% 이상인 구간에만 텍스트 표시
-                            formatter: v => v >= 5 ? Math.round(v) + '%' : ''
-                        }
-                    },
-                    scales: {
-                        x: { 
-                            stacked: true, max: 100, 
-                            title: { display: true, text: '(%)', align: 'end' }, 
-                            grid: { display: false } 
-                        },
-                        y: { 
-                            stacked: true, 
-                            grid: { display: false },
-                            ticks: { font: { size: 14 } }
-                        }
-                    }
-                }
+                type: 'bar', plugins: activePlugins, data: { labels: labels, datasets: datasets },
+                options: { indexAxis: 'y', responsive: true, layout: { padding: { top: 20, right: 30 } }, plugins: { legend: { display: true, position: 'bottom', labels: { usePointStyle: true, boxWidth: 10, font: { size: 13, weight: 'bold' } } }, datalabels: { display: document.getElementById('toggleMigrationLabels').checked, color: '#000', font: { size: 11, weight: 'bold' }, formatter: v => v >= 5 ? Math.round(v) + '%' : '' } }, scales: { x: { stacked: true, max: 100, title: { display: true, text: '(%)', align: 'end' }, grid: { display: false } }, y: { stacked: true, grid: { display: false }, ticks: { font: { size: 14 } } } } }
             });
         }
 
-        // 동적 검색 시스템
-        const searchInput = document.getElementById('countrySearchInput');
-        const searchResults = document.getElementById('searchResults');
-        const checkboxContainer = document.getElementById('agCountryCheckboxes');
-
-        searchInput.addEventListener('input', function() {
-            const query = this.value.trim();
-            searchResults.innerHTML = '';
-            if (!query) { searchResults.style.display = 'none'; return; }
-            const matched = Object.keys(countryNameKo).filter(code => countryNameKo[code].includes(query));
-            if (matched.length === 0) {
-                searchResults.innerHTML = '<div class="search-item" style="color:#999; cursor:default;">검색 결과가 없습니다.</div>';
-            } else {
-                matched.forEach(code => {
-                    const div = document.createElement('div'); div.className = 'search-item'; div.innerText = countryNameKo[code];
-                    div.addEventListener('click', function() { addNewCountryCheckbox(code); searchInput.value = ''; searchResults.style.display = 'none'; });
-                    searchResults.appendChild(div);
-                });
-            }
-            searchResults.style.display = 'block';
-        });
-
-        function addNewCountryCheckbox(code) {
-            const exists = checkboxContainer.querySelector(`input[value="${code}"]`);
-            if (exists) { exists.checked = true; loadAgricultureData(); return; }
-            const label = document.createElement('label'); label.style.borderColor = '#0066cc'; label.style.fontWeight = 'bold';
-            const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = code; checkbox.checked = true;
-            checkbox.addEventListener('change', loadAgricultureData);
-            label.appendChild(checkbox); label.appendChild(document.createTextNode(' ' + countryNameKo[code])); checkboxContainer.appendChild(label);
-            loadAgricultureData();
-        }
-
-        document.addEventListener('click', function(e) { if (e.target !== searchInput) { searchResults.style.display = 'none'; } });
-
         // 이벤트 바인딩
-        document.getElementById('toggleKoreaLabels').addEventListener('change', () => { koreaChartInstance.options.plugins.datalabels.display = document.getElementById('toggleKoreaLabels').checked; koreaChartInstance.update(); });
+        document.getElementById('toggleKoreaLabels').addEventListener('change', () => { 
+            if(koreaChartInstance) { koreaChartInstance.options.plugins.datalabels.display = document.getElementById('toggleKoreaLabels').checked; koreaChartInstance.update(); }
+            if(koreaRatioChartInstance) { koreaRatioChartInstance.options.plugins.datalabels.display = document.getElementById('toggleKoreaLabels').checked; koreaRatioChartInstance.update(); }
+        });
         document.getElementById('koreaStartYearSelect').addEventListener('change', loadKoreaData);
         document.getElementById('koreaEndYearSelect').addEventListener('change', loadKoreaData);
+        
+        document.getElementById('checkYouthRatio').addEventListener('change', loadInternationalData);
+        document.getElementById('checkOldRatio').addEventListener('change', loadInternationalData);
         document.getElementById('toggleIntLabels').addEventListener('change', () => { internationalChartInstance.options.plugins.datalabels.display = document.getElementById('toggleIntLabels').checked; internationalChartInstance.update(); });
         document.querySelectorAll('#countryCheckboxes input').forEach(cb => cb.addEventListener('change', loadInternationalData));
         document.getElementById('startYearSelect').addEventListener('change', loadInternationalData);
         document.getElementById('endYearSelect').addEventListener('change', loadInternationalData);
+        
         document.getElementById('cropSelect').addEventListener('change', loadAgricultureData);
         document.getElementById('agStartYearSelect').addEventListener('change', loadAgricultureData);
         document.getElementById('agEndYearSelect').addEventListener('change', loadAgricultureData);
         document.getElementById('toggleAgLabels').addEventListener('change', () => { if(agricultureChartInstance) { agricultureChartInstance.options.plugins.datalabels.display = document.getElementById('toggleAgLabels').checked; agricultureChartInstance.update(); } });
         document.querySelectorAll('#agCountryCheckboxes input').forEach(cb => cb.addEventListener('change', loadAgricultureData));
         
-        // 이주 그래프 토글 이벤트
         document.getElementById('toggleMigrationLabels').addEventListener('change', () => { 
-            if(migrationChartInstance) { 
-                migrationChartInstance.options.plugins.datalabels.display = document.getElementById('toggleMigrationLabels').checked; 
-                migrationChartInstance.update(); 
-            } 
+            if(migrationChartInstance) { migrationChartInstance.options.plugins.datalabels.display = document.getElementById('toggleMigrationLabels').checked; migrationChartInstance.update(); } 
         });
 
-        // 초기 실행
-        loadKoreaData(); 
-        loadInternationalData(); 
-        loadAgricultureData();
-        loadMigrationData(); // 이주 데이터 추가 로드
+        loadKoreaData(); loadInternationalData(); loadAgricultureData(); loadAgricultureContinentData(); loadMigrationData();
     </script>
 </body>
 </html>
